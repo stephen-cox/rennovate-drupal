@@ -1,0 +1,45 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Keeps Composer-based Drupal sites up to date.",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["composer"],
+  "postUpdateOptions": ["composerWithAll"],
+  "gitIgnoredAuthors": ["drupal-update@bot.invalid"],
+  "rebaseWhen": "conflicted",
+  "prConcurrentLimit": 3,
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "addLabels": ["security"]
+  },
+  "packageRules": [
+    {
+      "description": "The PHP version is set by the hosting, so update it by hand.",
+      "matchDepNames": ["php"],
+      "enabled": false
+    },
+    {
+      "description": "Update everything except Drupal core together, once a week.",
+      "matchManagers": ["composer"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Drupal modules and PHP packages",
+      "groupSlug": "packages",
+      "schedule": ["* * * * 1"],
+      "updateNotScheduled": false
+    },
+    {
+      "description": "Update Drupal core as soon as there is a release.",
+      "matchPackageNames": ["drupal/core", "drupal/core-*"],
+      "groupName": "Drupal core",
+      "groupSlug": "drupal-core",
+      "schedule": ["at any time"],
+      "updateNotScheduled": true,
+      "prPriority": 10
+    },
+    {
+      "description": "Wait for approval in the dependency dashboard before major updates.",
+      "matchManagers": ["composer"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    }
+  ]
+}

@@ -27,6 +27,7 @@ export GIT_AUTHOR_NAME=Tester GIT_AUTHOR_EMAIL=tester@example.com
 export GIT_COMMITTER_NAME=Tester GIT_COMMITTER_EMAIL=tester@example.com
 # CI variables from the pipeline running these tests must not be picked up.
 unset CI_MERGE_REQUEST_TARGET_BRANCH_NAME CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
+unset CI_MERGE_REQUEST_SOURCE_BRANCH_SHA CI_PROJECT_URL
 unset GITHUB_BASE_REF GITHUB_HEAD_REF DB_DUMP
 export TARGET_BRANCH=main PUSH_BRANCH=renovate/example
 port=${TEST_PORT:-8888}
@@ -66,8 +67,8 @@ update() {
 }
 
 push() {
-  GIT_AUTHOR_NAME=Bot GIT_AUTHOR_EMAIL=bot@example.com \
-    "$scripts_dir/push-update.sh" >"$work/log" 2>&1 || { cat "$work/log"; return 1; }
+  env --unset=GIT_AUTHOR_NAME --unset=GIT_AUTHOR_EMAIL \
+    PUSH_URL="$(git remote get-url origin)" "$scripts_dir/push-update.sh" >"$work/log" 2>&1 || { cat "$work/log"; return 1; }
 }
 
 changed_files() { git apply --numstat "$out/update.patch" | cut -f3; }
@@ -101,7 +102,7 @@ test_config() {
   git checkout --quiet --force origin/renovate/example
   check 'commits the new config' grep -q 'max_items: 10' "$config"
   check 'removes the old config' not grep -q 'limit' "$config"
-  check 'uses the bot as the author' [ "$(git log -1 --format=%ae%ce)" = bot@example.combot@example.com ]
+  check 'uses the bot as the author' [ "$(git log -1 --format='%ae %ce')" = 'drupal-update@bot.invalid drupal-update@bot.invalid' ]
   update
   check 'skips the commit it made' log_has 'already been tested'
   check 'produces nothing to push' [ ! -e "$out/update.patch" ]
@@ -189,6 +190,18 @@ test_drift() {
 }
 
 test_subdirectory() {
+  echo '# Merged results pipeline'
+  renovate
+  git checkout --quiet --detach main
+  git commit --quiet --allow-empty --message 'Something else merged first'
+  git merge --quiet --no-edit renovate/example
+  CI_MERGE_REQUEST_SOURCE_BRANCH_SHA=$(git rev-parse renovate/example) update
+  check 'succeeds' [ "$status" -eq 0 ]
+  check 'tests the branch rather than the merge' [ "$(cat "$out/tested-commit")" = "$(git rev-parse renovate/example)" ]
+  push
+  git fetch --quiet
+  check 'pushes the result' [ "$(git rev-parse 'origin/renovate/example^{tree}')" = "$(cat "$out/tested-tree")" ]
+
   echo '# Site in a subdirectory of the repository'
   renovate
   mkdir "$work/parent"

@@ -74,7 +74,7 @@ switch_to() {
 
 clean_up() {
   # Don't leave people on the old commit if something failed part way through.
-  if [ "$(git rev-parse HEAD)" != "$head" ]; then
+  if [ -n "${on_old_code:-}" ]; then
     switch_to "$branch"
   fi
   rm -f -- "$tmp_dir"/*
@@ -143,6 +143,13 @@ main() {
   web_root=''
   [ -f composer.json ] || die "Run this from the root of a Composer project."
   bin_dir=$(composer config bin-dir)
+
+  # Merged results pipelines in GitLab check out a temporary merge commit.
+  # Changes can only be pushed to the branch itself, so test that instead.
+  if [ -n "${CI_MERGE_REQUEST_SOURCE_BRANCH_SHA:-}" ]; then
+    git checkout --quiet --detach "$CI_MERGE_REQUEST_SOURCE_BRANCH_SHA"
+  fi
+
   # Results from an earlier run must never be pushed by mistake.
   rm -f -- "$OUTPUT_DIR"/{update.patch,tested-commit,tested-tree}
 
@@ -174,6 +181,7 @@ main() {
   # The site must be created with the old code. If it's created with the new
   # code Drupal treats the new update hooks as already run and skips them.
   log "Building the site as it was before the update ($(git log -1 --format='%h %s' "$base"))"
+  on_old_code=1
   switch_to "$base"
   build
   untracked >"$tmp_dir/untracked-before"
@@ -194,6 +202,7 @@ main() {
   log "Applying the update ($(git log -1 --format='%h %s' "$head"))"
   git clean -fdq -- "${config_paths[@]}"
   switch_to "$branch"
+  on_old_code=''
   build
   # Renovate runs Composer without plugins, so scaffold files change here.
   git diff --name-only --relative >"$tmp_dir/built"

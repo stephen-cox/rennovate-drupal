@@ -8,10 +8,46 @@ needs more than that: database updates have to be run, and any config they chang
 has to be exported and committed. The scripts here do that for each branch
 Renovate creates, then run the site's tests.
 
-**Status:** the scripts work and are tested. The Renovate preset and the GitHub
-and GitLab job templates haven't been written yet.
+**Status:** the scripts and the Renovate preset work and are tested. Job templates
+for GitHub and GitLab haven't been added yet.
 
-## How it works
+- [Renovate preset](#renovate-preset)
+- [How the scripts work](#how-the-scripts-work)
+- [Using the scripts](#using-the-scripts)
+- [Composer settings](#composer-settings)
+- [Running the tests](#running-the-tests)
+
+## Renovate preset
+
+Add this to the site's `renovate.json`:
+
+```json
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>stephen-cox/rennovate-drupal"]
+}
+```
+
+| Update | When | Branch |
+| --- | --- | --- |
+| Drupal core, minor and patch | As soon as it's released | `renovate/drupal-core` |
+| Everything else, minor and patch | Mondays, all together | `renovate/packages` |
+| Security fixes | Straight away, one per package | `renovate/packagist-…-vulnerability` |
+| Major versions | After approval in the dependency dashboard | One per package |
+
+- Security fixes use [OSV](https://osv.dev/), which includes Drupal's advisories
+  for contributed modules. Only packages listed in `composer.json` are checked.
+- Core security releases may arrive as ordinary core updates, which is why core
+  doesn't have a schedule.
+- Only Composer packages are updated. To add other types, set
+  [`enabledManagers`](https://docs.renovatebot.com/configuration-options/#enabledmanagers)
+  in the site's own config.
+- Updating a branch means building the site again, so branches are only rebased
+  when they conflict. If the Monday branch conflicts on another day, tick the
+  rebase box on it or wait until Monday.
+- Renovate has to run every day for this to work, not only on Mondays.
+
+## How the scripts work
 
 `scripts/drupal-update.sh` runs on a branch created by Renovate. It:
 
@@ -40,14 +76,14 @@ Only config changed by the update is committed:
 - Config edited by hand on the branch is kept. If the update changes the same
   part of a file, the branch's version is used, with a warning.
 
-## Requirements
+## Using the scripts
+
+You need:
 
 - Git 2.40 or later, Bash and Composer.
 - Drush, installed by the site.
 - A MySQL or MariaDB database that the site is already configured to use. **Its
   contents will be replaced.**
-
-## Usage
 
 Check out the update branch with its full history, then run this from the root of
 the Drupal project:
@@ -73,7 +109,22 @@ export TEST_COMMAND='robo job:existing-site-tests'
 
 All the settings are described at the top of each script.
 
-## Composer's security blocking
+## Composer settings
+
+### PHP version
+
+Set the PHP version the site runs on in `composer.json`. Otherwise Renovate uses
+the latest PHP, and can choose packages that don't work on the site's version:
+
+```json
+{
+    "config": {
+        "platform": {"php": "8.3.6"}
+    }
+}
+```
+
+### Security blocking
 
 Composer 2.10 and later won't update to a package that has a known security
 advisory. That includes packages Drupal core depends on, so an advisory for one
