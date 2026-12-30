@@ -12,25 +12,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - run: shellcheck scripts/*.sh
+      # The tests pass commands containing variables as strings.
+      - run: shellcheck --exclude=SC2016 tests/run.sh
+
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        groups:
+          - config dump
+          - failure subdirectory
+          - edits drift
     env:
       DB_NAME: drupal_update
       DB_USER: root
       DB_PASSWORD: root
     steps:
       - uses: actions/checkout@v6
-      - name: Lint scripts
-        run: |
-          shellcheck scripts/*.sh
-          # The tests pass commands containing variables as strings.
-          shellcheck --exclude=SC2016 tests/run.sh
       - name: Start MySQL
         run: |
           sudo systemctl start mysql
           mysqladmin --user=root --password=root create drupal_update
       - name: Run tests
-        run: tests/run.sh
+        run: tests/run.sh ${{ matrix.groups }}
         env:
           COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'

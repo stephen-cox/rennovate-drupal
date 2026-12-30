@@ -55,7 +55,7 @@ main() {
   # Paths in the patch are relative to the top of the repository.
   cd "$(git rev-parse --show-toplevel)"
   tmp_dir=$(mktemp -d)
-  trap 'rm -rf -- "$tmp_dir"' EXIT
+  trap 'rm -f -- "$tmp_dir"/*; rmdir -- "$tmp_dir"' EXIT
   [ -z "${PUSH_TOKEN:-}" ] || use_token
 
   tested=$(cat "$output/tested-commit")

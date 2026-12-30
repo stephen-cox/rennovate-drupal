@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="vendor/weitzman/drupal-test-traits/src/bootstrap-fast.php" colors="false">
+  <php>
+    <env name="DTT_BASE_URL" value="http://127.0.0.1:8888"/>
+    <env name="SYMFONY_DEPRECATIONS_HELPER" value="disabled"/>
+  </php>
+  <testsuites>
+    <testsuite name="existing-site">
+      <directory>web/modules/custom/*/tests/src/ExistingSite</directory>
+    </testsuite>
+  </testsuites>
+</phpunit>

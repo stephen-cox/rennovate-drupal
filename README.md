@@ -66,12 +66,31 @@ database dump instead, set `DB_DUMP` to the path of a `.sql` or `.sql.gz` file.
 Projects with their own build tasks can use those:
 
 ```shell
-BUILD_COMMAND='robo job:build'
-SETUP_COMMAND='robo job:setup-drupal'
-TEST_COMMAND='robo job:existing-site-tests'
+export BUILD_COMMAND='robo job:build'
+export SETUP_COMMAND='robo job:setup-drupal'
+export TEST_COMMAND='robo job:existing-site-tests'
 ```
 
 All the settings are described at the top of each script.
+
+## Composer's security blocking
+
+Composer 2.10 and later won't update to a package that has a known security
+advisory. That includes packages Drupal core depends on, so an advisory for one
+of those can stop Renovate from updating core at all.
+
+To avoid that, turn off blocking in the site's `composer.json`. `composer audit`
+still reports the advisories:
+
+```json
+{
+    "config": {
+        "policy": {
+            "advisories": {"block": false}
+        }
+    }
+}
+```
 
 ## Running the tests
 

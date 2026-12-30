@@ -77,7 +77,8 @@ clean_up() {
   if [ "$(git rev-parse HEAD)" != "$head" ]; then
     switch_to "$branch"
   fi
-  rm -rf -- "$tmp_dir"
+  rm -f -- "$tmp_dir"/*
+  rmdir -- "$tmp_dir"
 }
 
 # Sets config_paths, relative to the project root.
@@ -143,7 +144,7 @@ main() {
   [ -f composer.json ] || die "Run this from the root of a Composer project."
   bin_dir=$(composer config bin-dir)
   # Results from an earlier run must never be pushed by mistake.
-  rm -rf -- "$OUTPUT_DIR"
+  rm -f -- "$OUTPUT_DIR"/{update.patch,tested-commit,tested-tree}
 
   head=$(git rev-parse HEAD)
   branch=$(git symbolic-ref --quiet --short HEAD || echo "$head")

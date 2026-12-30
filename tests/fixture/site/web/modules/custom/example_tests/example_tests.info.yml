@@ -1,0 +1,5 @@
+name: 'Example tests'
+type: module
+description: 'Drupal Test Traits tests for the test site.'
+package: Testing
+core_version_requirement: ^10 || ^11
