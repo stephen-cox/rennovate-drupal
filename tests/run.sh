@@ -40,6 +40,7 @@ new_config_active='test "$(vendor/bin/drush config:get example_module.settings m
 export TEST_COMMAND=$new_config_active
 passed=0
 failed=0
+remotes=0
 
 quiet() { "$@" >"$work/log" 2>&1 || { cat "$work/log"; return 1; }; }
 
@@ -76,12 +77,17 @@ patch_has() { changed_files | grep -qx "$1"; }
 file_count() { changed_files | wc -l; }
 log_has() { grep -q "$1" "$work/log"; }
 
-# Starts a new update branch containing the commit Renovate would make.
+# Starts a new update branch containing the commit Renovate would make, and a new
+# remote to push it to.
 renovate() {
   git checkout --quiet --force -B renovate/example "${1:-main}"
   cp "$work/updated.lock" composer.lock
   git commit --quiet --all --message 'Update example/example_module to 1.1.0'
-  git push --quiet --force origin main renovate/example
+  remotes=$((remotes + 1))
+  git init --quiet --bare "$work/origin-$remotes.git"
+  git remote set-url origin "$work/origin-$remotes.git"
+  git push --quiet origin main renovate/example
+  git fetch --quiet --prune
 }
 
 test_config() {
@@ -242,7 +248,6 @@ chmod -R u+w web/sites
 git init --quiet --initial-branch=main
 git add --all
 git commit --quiet --message 'Create site'
-git init --quiet --bare "$work/origin.git"
 git remote add origin "$work/origin.git"
 cp composer.lock "$work/old.lock"
 # Renovate runs Composer like this, without plugins or scripts.
