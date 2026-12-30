@@ -1,0 +1,17 @@
+<?php
+
+/**
+ * @file
+ * Update hooks for the example module.
+ */
+
+/**
+ * Rename the "limit" setting to "max_items".
+ */
+function example_module_update_10101() {
+  $config = \Drupal::configFactory()->getEditable('example_module.settings');
+  $config
+    ->set('max_items', $config->get('limit'))
+    ->clear('limit')
+    ->save();
+}

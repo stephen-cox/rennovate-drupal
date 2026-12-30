@@ -1,0 +1,1 @@
+Scaffold file from example_module 1.1.0.

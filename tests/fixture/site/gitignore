@@ -1,0 +1,22 @@
+# Installed by Composer.
+/vendor/
+/web/core/
+/web/modules/contrib/
+
+# Core's scaffold files.
+/.editorconfig
+/.gitattributes
+/recipes/
+/web/.*
+/web/*.php
+/web/INSTALL.txt
+/web/README.md
+/web/robots.txt
+/web/web.config
+/web/*/README.txt
+/web/sites/*.php
+/web/sites/*.yml
+/web/sites/default/default.*
+
+/web/sites/*/files/
+/drupal-update-output/

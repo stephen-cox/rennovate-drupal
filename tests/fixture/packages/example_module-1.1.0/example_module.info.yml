@@ -1,0 +1,6 @@
+name: 'Example module'
+type: module
+description: 'Stand-in for a contributed module.'
+package: Testing
+core_version_requirement: ^10 || ^11
+version: 1.1.0

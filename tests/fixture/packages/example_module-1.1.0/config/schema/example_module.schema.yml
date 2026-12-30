@@ -1,0 +1,10 @@
+example_module.settings:
+  type: config_object
+  label: 'Example module settings'
+  mapping:
+    greeting:
+      type: string
+      label: 'Greeting'
+    max_items:
+      type: integer
+      label: 'Maximum items'
